@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>录音</title>
+<style>
+:root{
+  color-scheme:light; --bg:#f5f0e7; --card:#fffcf6; --ink:#231f1a; --muted:#685f52;
+  --line:#dacdbd; --soft:#f4eee3; --accent:#a94e30; --on-accent:#fffaf4; --bar:#88a5a0;
+  --rec:#b34832; --ok:#28645d; --warn:#906417; --ok-bg:#e4efea; --warn-bg:#f5ebd1; --rec-bg:#f7e5dc;
+  --rust:#a94e30; --teal:#29655f; --gold:#986c1e; --blue:#405575;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px;background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;background:radial-gradient(ellipse at 90% 0%,#e3ece32e,transparent 50%),radial-gradient(ellipse at 17% 28%,#f2dfcb78,transparent 54%),#f6f1e8}
+.wrap{width:min(100%,1500px);margin:auto;padding:clamp(14px,2.3vw,34px) clamp(14px,2.65vw,40px) 38px}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button,select{padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+button,summary,a{touch-action:manipulation}
+button,summary{cursor:pointer}
+button:hover:enabled,select:hover{border-color:#998572}
+button:disabled{cursor:default;opacity:.5}
+:where(a,button,select,input,summary):focus-visible{outline:3px solid #377b77;outline-offset:3px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
+kbd{font:11px ui-monospace,Menlo,monospace;opacity:.78;margin-left:6px}
+.hero{padding:clamp(18px,2vw,29px) clamp(20px,2.5vw,38px) 20px;color:#fffdf9;border:1px solid #263438;border-radius:15px;box-shadow:0 10px 27px -12px #a45c37a1;background-color:#202a2d;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px),radial-gradient(ellipse at 95% 9%,#3d716c99 0,transparent 23%),radial-gradient(ellipse at 75% 18%,#ac753e9c 0,transparent 31%),radial-gradient(ellipse at 12% 5%,#46565c80 0,transparent 43%),linear-gradient(110deg,#263033,#1d2428 56%,#2b3231);background-size:19px 19px,19px 19px,auto,auto,auto,auto}
+.hero-meta,.hero-project,.hero-nav a{display:flex;align-items:center}
+.hero-meta{justify-content:space-between;gap:12px;color:#e0e4df;font-size:13px;flex-wrap:wrap}
+.hero-project{gap:12px;min-width:0;overflow-wrap:anywhere}
+.brand,.hero-state{background:linear-gradient(160deg,#ffffff26,#ffffff11);border:1px solid #ffffff43;border-radius:99px;padding:3px 12px;white-space:nowrap;color:#fbfbf5}
+.brand{font-weight:650;letter-spacing:.06em}.hero-state{font-variant-numeric:tabular-nums}
+.hero h1{font:700 clamp(34px,4.25vw,65px)/1.16 var(--serif);letter-spacing:-.035em;margin:17px 0 20px}
+.hero-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hero-nav a{--tone:#d47750;color:#fffaf4;text-decoration:none;min-width:0;gap:9px;padding:9px 13px;border-radius:8px;border:1px solid #ffffff29;background:#ffffff12;font-size:clamp(13px,1.25vw,18px)}
+.hero-nav a:nth-child(2){--tone:#60a59c}.hero-nav a:nth-child(3){--tone:#dda748}.hero-nav a:nth-child(4){--tone:#879dc2}
+.hero-nav a::before{content:"";width:10px;height:10px;flex:none;border-radius:3px;background:var(--tone)}
+.hero-nav a[aria-current],.hero-nav a:hover{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 21%,#233033)}
+.hero-nav a[aria-current]::after{content:"→";margin-left:auto}.hero-nav a[hidden]{display:none}
+.workspace{display:grid;grid-template-columns:minmax(208px,25%) minmax(0,1fr);gap:clamp(14px,2.1vw,30px);align-items:start;margin-top:clamp(16px,2vw,27px)}
+.rail,.maincol{display:grid;align-content:start;gap:13px;min-width:0}
+.panel,.card{min-width:0;border:1px solid var(--line);border-radius:11px;background:linear-gradient(120deg,#fffdf7,#fdfaf4);padding:clamp(14px,1.55vw,23px)}
+.featured{border-top:6px solid var(--rust);box-shadow:0 8px 24px -14px #92583185}
+.section-title,.rail h2{font-size:17px;line-height:1.35;margin:0 0 12px;font-weight:680}
+.stage-title{display:flex;gap:12px;align-items:center;min-width:0}
+.stage-title h2{font:700 clamp(22px,2.25vw,33px)/1.24 var(--serif)}
+.stage-no{display:grid;place-items:center;flex:none;min-width:36px;height:36px;padding:0 6px;border-radius:7px;background:var(--rust);color:#fff7ed;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.sub,.muted{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.err{color:var(--rec);font-weight:550;font-size:14px}
+.err:empty{display:none}
+.chip,.badge{display:inline-block;font-size:12px;line-height:1.4;padding:4px 10px;border-radius:99px;background:var(--soft);color:#68523c}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.done-banner{background:var(--ok-bg);border:1px solid #a7c6ba;color:var(--ok);border-radius:9px;padding:11px 14px;font-weight:600;overflow-wrap:anywhere}
+details summary{font-weight:600} details[open]>summary{margin-bottom:8px}
+[hidden]{display:none!important}
+@media(max-width:740px){
+  .wrap{padding:11px 11px 25px}.hero{padding:15px 15px 13px}.hero h1{margin:13px 0 16px}
+  .hero-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hero-nav a{padding:7px 9px}
+  .workspace{display:flex;flex-direction:column;gap:13px}.workspace>.maincol{order:0;width:100%}.workspace>.rail{order:1;width:100%}
+}
+.mic,.read,.result,.rows{display:grid;gap:10px}
+.mic-row,.actions,.chips,.cells,.tag,.meter,.roomres{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mic select{width:100%;padding:8px 6px}.mic-row button{font-size:14px}.meter{flex-wrap:nowrap}
+.meter canvas{min-width:0;flex:1;width:100%;height:36px}.peak{white-space:nowrap;font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.tag{justify-content:space-between}.tag .badge{background:#eee7dc}.tag .badge+.badge{margin-left:4px}
+#tagHint,.note{color:var(--muted);font-size:14px;white-space:pre-line}
+#tagHint:empty,.cue:empty{display:none}
+.script{font-size:clamp(21px,2.1vw,32px);line-height:1.65;font-weight:510;letter-spacing:.006em;overflow-wrap:anywhere}
+.copy{background:linear-gradient(100deg,#f4eadb,#f9f4eb);border-left:4px solid #bd805f;padding:14px 18px;border-radius:0 8px 8px 0}
+.place{font-weight:600}.place small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.cue{font-weight:650;display:flex;align-items:center;gap:8px}.cue.go{color:var(--rec)}.dot{width:10px;height:10px;background:var(--rec);border-radius:50%}
+.actions{border-top:1px solid #e5dbcd;padding-top:13px}.actions button{font-size:14px}
+.actions .primary{padding:9px 18px}.actions .on{background:#963825}
+#enable::before,#rec::before{content:"";width:9px;height:9px;display:inline-block;margin-right:7px;background:currentColor;border-radius:50%}
+#rec.on::before{border-radius:1px}#importBtn:not(.primary),#skipBtn{color:var(--muted)}
+.help{font-size:14px}.help-body{border-top:1px solid var(--line);padding-top:9px;display:grid;gap:10px}
+#intro{white-space:pre-line}.explain h3{font-size:15px}.explain ul{padding-left:19px;margin:5px 0}
+.result{border-top:1px solid var(--line);padding-top:12px}.roomres{gap:26px}.roomres .big{font-size:24px;font-variant-numeric:tabular-nums}.roomres .lab,.diff{font-size:13px;color:var(--muted)}.diff mark{background:var(--warn-bg);color:var(--warn)}
+.rows{gap:2px}.row{--track:var(--rust)}.row:nth-child(4n+2){--track:var(--teal)}.row:nth-child(4n+3){--track:var(--gold)}.row:nth-child(4n+4){--track:var(--blue)}
+.group-link{width:100%;text-align:left;min-height:32px;display:flex;gap:8px;align-items:center;background:transparent;border:0;border-left:3px solid transparent;border-radius:4px;padding:5px 6px;font-size:14px}
+.group-link::before{content:"";width:9px;height:9px;flex:none;border-radius:3px;background:var(--track)}
+.group-link .label{min-width:0;overflow-wrap:anywhere}.count{margin-left:auto;white-space:nowrap;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row.selected .group-link{background:#f5e7dc;border-left-color:var(--rust);color:#843b25;font-weight:650}
+.row.skip .label{text-decoration:line-through}.group-link:hover:enabled{background:#f2ecdf}
+.cells{padding:5px 0 5px 19px;gap:4px}.cell{font-size:12px;padding:3px 8px;border-radius:15px;min-height:26px}
+.cell.cur{border-color:var(--rust);box-shadow:inset 0 0 0 1px var(--rust)}.cell.done{background:var(--ok-bg);color:var(--ok)}.cell.warned{background:var(--warn-bg);color:var(--warn)}.cell.skipped{text-decoration:line-through}
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{--tone:var(--rust);border:1px solid var(--line);border-left:5px solid var(--tone);border-radius:8px;padding:11px 12px;background:#fffcf5;min-width:0}
+.metric:nth-child(2){--tone:var(--teal)}.metric:nth-child(3){--tone:var(--gold)}.metric:nth-child(4){--tone:var(--blue)}
+.metric .label{font-size:13px;color:var(--tone);font-weight:640}.metric strong{display:block;line-height:1.3;margin:6px 0;font-size:clamp(20px,2.25vw,34px);font-weight:560;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.metric small{font-size:12px;color:var(--muted)}
+.metric progress{display:block;width:100%;height:5px;appearance:none;border:0;border-radius:5px;background:#ece4d7;margin-top:12px}.metric progress::-webkit-progress-bar{background:#ece4d7;border-radius:5px}.metric progress::-webkit-progress-value{background:var(--tone);border-radius:5px}.metric progress::-moz-progress-bar{background:var(--tone)}
+@media(max-width:950px){.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-meta{font-size:12px}}
+@media(max-width:740px){.read{gap:9px}.metric{padding:9px 10px}.stage-title{gap:8px}.hero-project{flex-wrap:wrap;gap:6px}.overview{gap:7px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-meta"><div class="hero-project"><span class="brand" data-ui="brand"></span><span id="title"></span></div><span class="hero-state" id="progress"></span></div>
+    <h1 data-ui="workbench"></h1>
+    <nav class="hero-nav"><a href="#current" aria-current="location" data-ui="current"></a><a href="#directory" data-ui="directory"></a><a href="#inputPanel" data-ui="inputs"></a><a href="#guide" data-ui="guide"></a></nav>
+  </header>
+  <div class="workspace">
+    <aside class="rail">
+      <section class="panel" id="directory"><h2 data-ui="directory"></h2><div class="rows" id="grid"></div></section>
+      <section class="panel mic" id="inputPanel" aria-label="Microphone">
+        <h2 data-ui="inputs"></h2>
+        <div class="mic-row">
+          <span id="micStatus" class="chip"></span><button id="deviceEnable" data-ui="enable"></button><select id="device" hidden></select><button id="noise" hidden></button>
+          <span id="noiseResult" class="chip" hidden></span><span id="roomChip" class="chip" hidden></span>
+        </div>
+        <div class="meter" id="meterRow" hidden><canvas id="meter" aria-hidden="true"></canvas><div class="peak" id="peak"></div></div>
+        <div class="sub" id="meterHint" hidden></div>
+      </section>
+    </aside>
+    <main class="maincol">
+      <section class="panel featured read" id="current">
+        <div class="tag"><div class="stage-title"><span class="stage-no" id="stageNo"></span><h2 id="tagName"></h2></div><span id="tagBadges"></span></div>
+        <p id="tagHint"></p><p class="script copy" id="script" hidden></p>
+        <div class="copy place" id="placeBox" hidden></div><div class="note" id="note" hidden></div>
+        <div class="cue" id="cue" role="status"></div>
+        <div class="actions">
+          <button id="enable" class="primary"></button><button id="rec" class="primary" hidden><span></span><kbd></kbd></button>
+          <button id="play" disabled><span></span><kbd>P</kbd></button><button id="next"><span></span><kbd>N</kbd></button>
+          <button id="importBtn"></button><button id="skipBtn" hidden></button><input type="file" id="file" accept="audio/*,.m4a,.wav,.aiff,.caf,.mp3,.flac" hidden>
+        </div>
+        <div class="err" id="micErr" role="alert" hidden></div><div class="sub" id="asrNote" hidden></div>
+        <div class="result" id="result" hidden><div class="roomres" id="roomRes" hidden></div><div class="chips" id="chips"></div><div class="diff" id="diff"></div></div>
+      </section>
+      <div class="done-banner" id="doneBanner" data-kaikou-stage="record" hidden></div><div class="sub" id="doneNote" hidden></div>
+      <section class="panel"><h2 class="section-title" data-ui="overview"></h2>
+        <div class="overview">
+          <div class="metric"><span class="label" data-ui="required"></span><strong id="totalCount">—</strong><progress id="totalBar"></progress></div>
+          <div class="metric"><span class="label" data-ui="groupCount"></span><strong id="groupCount">—</strong><progress id="groupBar"></progress></div>
+          <div class="metric"><span class="label" data-ui="floor"></span><strong id="floorValue">—</strong><small>dBFS</small></div>
+          <div class="metric"><span class="label" data-ui="duration"></span><strong id="takeDuration">—</strong><small data-ui="seconds"></small></div>
+        </div>
+      </section>
+      <details class="panel help" id="guide"><summary data-ui="guide"></summary><div class="help-body">
+        <div class="intro" id="intro" hidden></div><div class="explain" id="explain" hidden></div>
+        <div class="sub" id="localNote"></div><div class="sub" id="outPath"></div>
+      </div></details>
+    </main>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const L = {
+zh:{
+  brand:'制作克隆音', workbench:'参考录音工作台', current:'当前录制', directory:'录音目录', inputs:'输入设备', guide:'录制说明',
+  overview:'录音概况', required:'必录进度', groupCount:'本组已录', floor:'房间底噪', duration:'本条录音时长', seconds:'秒',
+  micOff:'麦克风未开启', micOn:'麦克风已连接',
+  title:'录音', local:'录音只保存在这台电脑上', savedTo:'保存到 {0}', progress:'必录 {0} / {1}',
+  enable:'开启麦克风', noise:'快速测噪声（3 秒，不保存）', quietPls:'请保持安静…',
+  peakNone:'峰值 --', peak:'峰值 {0} dB', meterHint:'念的时候，峰值保持在 -18 到 -6 dB 最好。',
+  snrLive:'信噪比约 {0} dB',
+  micDenied:'麦克风权限被拒绝。请到“系统设置 → 隐私与安全性 → 麦克风”里允许当前应用。',
+  micNone:'没有找到麦克风，请检查连接。', micFail:'麦克风打不开：{0}', micAlt:' 也可以把 http://127.0.0.1:{0} 复制到 Chrome 里打开。',
+  noMic:'当前窗口不支持录音',
+  rec:'开始录音', stop:'结束录音', redo:'重录这一条', play:'听一遍', next:'下一条', space:'空格',
+  importBtn:'导入文件', skip:'跳过这一组', unskip:'取消跳过',
+  lead:'先别开口，停 1 秒…', roomLead:'保持安静…',
+  go:'开始念 · {0} 秒 · 念完停 1 秒，再按空格', goFree:'开始说 · {0} 秒 · 说完停 1 秒，再按空格',
+  goRoom:'别出声 · {0} / {1} 秒，到时间会自己停',
+  saving:'正在保存…', importing:'正在导入…', saveFail:'保存失败：{0}，请重录这一条', importFail:'导入失败：{0}',
+  type:{read:'照稿念', free:'随便说', room:'房间声', env:'同一段话，换地方或换读法', import:'手机录音'},
+  takeN:'第 {0} 遍', lineN:'第 {0} 句', partN:'第 {0} 段', optional:'可选', feeds:'用在 {0}',
+  place:'地点：{0}', group:'同一段话一共要录 {0} 个版本，这是第 {1} 个。手机或电脑和嘴的距离、角度，每个版本都保持一样。',
+  saved:'{0} 秒 · 已保存', imported:'{0} 秒 · 已导入',
+  w:{clip:'有爆音，离麦克风远一点再录', quiet:'声音偏小，靠近一点再录', noise:'底噪偏大，关掉风扇和空调，或者换个安静的地方',
+     echo:'尾音拖得长，回声偏重：离墙远一点，或者换个软装多的房间', short:'这条偏短，可以再多说一点',
+     events:'这几秒里有说话声或者别的响声，保持安静再录一遍', noisy:'偏吵：先关空调风扇、关上门窗，或者换个房间再测'},
+  n:{noise:'这里本来就要有空调声，底噪高是对的', echo:'这里本来就要有回声，尾音长是对的', noisy:'这个地方本来就要吵，偏吵是对的'},
+  levelOk:'音量和底噪正常', snr:'信噪比 {0} dB', snrRoom:'比房间声高 {0} dB', tail:'字尾衰减 {0} dB', rate:'语速 {0} 字/秒',
+  roomFloor:'本房间底噪 {0} dBFS', noRoom:'这个地方还没录房间声',
+  asrPend:'正在核对文字…', asrPendFree:'正在转写…', asrDone:'已转写', asrMatch:'和稿子一致', asrDiff:'有 {0} 处和稿子不同',
+  asrMaybe:'语音识别也可能听错，你自己判断要不要重录。', asrLine:'稿子 {0} → 听到 {1}', none:'（无）',
+  asrErr:'文字核对失败，可以继续录', asrOff:'这台电脑上没有 Whisper（mlx-whisper），不做文字核对，录音照常保存。', asrLoading:'Whisper 正在加载，第一条可能要等一会儿才出核对结果。',
+  rmMed:'底噪中位数', rmP10:'最安静的 10%', verdict:{quiet:'很安静', ok:'可以录', noisy:'偏吵'},
+  roomExplain:'<h3>这一步在量什么</h3><p>克隆模型会把录音里的一切都学过去：空调的嗡嗡声、房间的回声，参考里有什么，克隆出来就带着什么。所以先什么都别说，录 {0} 秒房间本来的声音，量一下底噪。按空格开始，到时间会自己停。</p><ul><li><b>dBFS</b>：数字录音的电平，0 是最响，越往负越安静。</li><li><b>底噪中位数</b>：这几秒里大部分时间的底噪。低于 {1} 算很安静；{1} 到 {2} 可以录；高于 {2} 就偏吵，先关空调风扇、关上门窗，或者换个房间再测。</li><li><b>最安静的 10%</b>：这几秒里最安静那一小段的电平。它和中位数差不多，说明是一直都在的底噪（空调、冰箱、电脑风扇）；差得多，说明有时有时无的声音（车声、说话声）。</li><li>后面每一条，人声要比底噪高 {3} dB 以上，这个差叫<b>信噪比</b>，每条录完都会显示。</li></ul>',
+  importExplain:'这一条不在页面上录。按上面的说明用手机录好，传到这台电脑上（比如用隔空投送），再点「导入文件」选它，m4a 和 wav 都可以。也可以先跳过，回头再导。',
+  skipped:'跳过', mark:{ok:'✓', bad:'!'}
+},
+en:{
+  brand:'Clone Voice', workbench:'Voice recording studio', current:'Current take', directory:'Recording list', inputs:'Audio input', guide:'Recording guide',
+  overview:'Recording overview', required:'Required takes', groupCount:'Recorded in this set', floor:'Room noise floor', duration:'Take duration', seconds:'seconds',
+  micOff:'Microphone is off', micOn:'Microphone connected',
+  title:'Recorder', local:'Recordings stay on this computer', savedTo:'Saving to {0}', progress:'Required {0} / {1}',
+  enable:'Turn on microphone', noise:'Quick noise check (3 s, not saved)', quietPls:'Stay quiet…',
+  peakNone:'Peak --', peak:'Peak {0} dB', meterHint:'While reading, keep peaks between -18 and -6 dB.',
+  snrLive:'SNR about {0} dB',
+  micDenied:'Microphone access was denied. Allow it in System Settings → Privacy & Security → Microphone.',
+  micNone:'No microphone found. Check the connection.', micFail:'Could not open the microphone: {0}', micAlt:' You can also open http://127.0.0.1:{0} in Chrome.',
+  noMic:'This window cannot record',
+  rec:'Record', stop:'Stop', redo:'Record again', play:'Play', next:'Next', space:'Space',
+  importBtn:'Import file', skip:'Skip this set', unskip:'Undo skip',
+  lead:'Wait one second…', roomLead:'Stay quiet…',
+  go:'Read now · {0} s · pause 1 s at the end, then press Space', goFree:'Talk now · {0} s · pause 1 s at the end, then press Space',
+  goRoom:'Silence · {0} / {1} s, stops by itself',
+  saving:'Saving…', importing:'Importing…', saveFail:'Save failed: {0}. Please record this one again', importFail:'Import failed: {0}',
+  type:{read:'Read', free:'Free talk', room:'Room tone', env:'Same text, different place or reading', import:'Phone recording'},
+  takeN:'Take {0}', lineN:'Line {0}', partN:'Part {0}', optional:'optional', feeds:'for {0}',
+  place:'Place: {0}', group:'This text is recorded in {0} versions; this is number {1}. Keep the same distance and angle every time.',
+  saved:'{0} s · saved', imported:'{0} s · imported',
+  w:{clip:'Clipping: move back a little', quiet:'Too quiet: move a little closer', noise:'Too much background noise: turn off fans and AC, or find a quieter room',
+     echo:'Long tails, strong echo: move away from walls or use a softer room', short:'A bit short, say a little more',
+     events:'Something made a sound during the silence. Stay quiet and try again', noisy:'Noisy: turn off AC and fans, close doors and windows, or change rooms'},
+  n:{noise:'This place is meant to be noisy, so a high floor is expected', echo:'This place is meant to echo, so long tails are expected', noisy:'This place is meant to be noisy'},
+  levelOk:'Level and noise look fine', snr:'SNR {0} dB', snrRoom:'{0} dB above room tone', tail:'Word-end drop {0} dB', rate:'{0} words/s',
+  roomFloor:'Room floor {0} dBFS', noRoom:'No room tone for this place yet',
+  asrPend:'Checking the words…', asrPendFree:'Transcribing…', asrDone:'Transcribed', asrMatch:'Matches the script', asrDiff:'{0} differences from the script',
+  asrMaybe:'Speech recognition can be wrong too; decide for yourself whether to redo it.', asrLine:'script {0} → heard {1}', none:'(none)',
+  asrErr:'Word check failed; you can keep going', asrOff:'Whisper (mlx-whisper) is not available, so there is no word check. Takes are still saved.', asrLoading:'Whisper is loading; the first check may take a moment.',
+  rmMed:'Noise floor (median)', rmP10:'Quietest 10%', verdict:{quiet:'very quiet', ok:'fine to record', noisy:'noisy'},
+  roomExplain:'<h3>What this measures</h3><p>A cloning model learns everything in the recording, including the AC hum and the room echo. So first record {0} seconds of the room with nobody talking, to measure the noise floor. Press Space; it stops by itself.</p><ul><li><b>dBFS</b>: digital level, 0 is the loudest, more negative is quieter.</li><li><b>Median</b>: the floor most of the time. Below {1} is very quiet; {1} to {2} is fine; above {2} is noisy: turn off AC and fans, close the windows, or change rooms.</li><li><b>Quietest 10%</b>: the level of the quietest moments. Close to the median means steady noise (AC, fridge, computer fan); far below means on-and-off sounds (traffic, voices).</li><li>Every take after this should be at least {3} dB louder than the floor. That gap is the <b>SNR</b>, shown after each take.</li></ul>',
+  importExplain:'This one is not recorded on this page. Record it on your phone as described, send it to this computer (AirDrop works), then click Import file. m4a and wav both work. You can also skip it and import later.',
+  skipped:'skipped', mark:{ok:'✓', bad:'!'}
+}};
+let U = L.zh;
+const fmt = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[+i]);
+const db = v => (v == null ? '--' : (+v).toFixed(0).replace('-', '−'));
+
+const WORKLET = `class Tap extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c[0])this.port.postMessage(c[0].slice(0));return true}}registerProcessor('tap',Tap)`;
+const LEAD_MS = 1000, TAIL_MS = 350, BLOCK = 2400;
+
+let S = {items:[], takes:{}, skipped:[], thresholds:{}}, SLOTS = [], BY = {}, cur = null;
+let ctx = null, stream = null, source = null, tap = null;
+let phase = 'off';              // off | idle | lead | rec | tail | saving | noise | importing
+let chunks = [], startAt = 0, leadTimer = null, tickTimer = null;
+let levels = [], recLevels = [], blockPeak = 0, blockSum = 0, blockN = 0, holdPeak = -120, noiseVals = null, quickFloor = null;
+const player = new Audio();
+
+function index(){
+  SLOTS = []; BY = {};
+  S.items.forEach(it => it.slots.forEach(s => { const o = {...s, item:it}; SLOTS.push(o); BY[s.id] = o; }));
+}
+async function refresh(){
+  S = await (await fetch('/api/state')).json();
+  index(); render();
+}
+const isSkipped = it => S.skipped.includes(it.key);
+const canIdle = () => phase === 'idle' || phase === 'off';
+
+function encodeWav(samples, rate){
+  const buf = new ArrayBuffer(44 + samples.length * 3), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0,'RIFF'); v.setUint32(4, 36 + samples.length * 3, true); str(8,'WAVE');
+  str(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*3,true); v.setUint16(32,3,true); v.setUint16(34,24,true);
+  str(36,'data'); v.setUint32(40, samples.length * 3, true);
+  for (let i = 0, o = 44; i < samples.length; i++, o += 3){
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    const n = Math.round(s < 0 ? s * 8388608 : s * 8388607);
+    v.setUint8(o, n & 255); v.setUint8(o+1, (n >> 8) & 255); v.setUint8(o+2, (n >> 16) & 255);
+  }
+  return new Blob([buf], {type:'audio/wav'});
+}
+
+function micError(e){
+  const box = $('#micErr');
+  const why = (e && e.name === 'NotAllowedError') ? U.micDenied
+    : (e && e.name === 'NotFoundError') ? U.micNone
+    : fmt(U.micFail, (e && e.message) || e);
+  box.textContent = why + fmt(U.micAlt, S.port || location.port);
+  box.hidden = false;
+}
+
+async function buildGraph(rate){
+  ctx = rate ? new AudioContext({sampleRate:rate}) : new AudioContext();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})));
+  tap = new AudioWorkletNode(ctx,'tap');
+  tap.port.onmessage = e => onBlock(e.data);
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  tap.connect(mute).connect(ctx.destination);
+}
+
+async function startMic(deviceId){
+  $('#micErr').hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ micError(new Error(U.noMic)); return; }
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId: deviceId ? {exact:deviceId} : undefined,
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false,
+      channelCount:1, sampleRate:48000
+    }});
+    if (!ctx){ try { await buildGraph(48000); } catch { await buildGraph(); } }
+    await ctx.resume();
+    if (source) source.disconnect();
+    try { source = ctx.createMediaStreamSource(stream); }
+    catch { await ctx.close(); await buildGraph(); source = ctx.createMediaStreamSource(stream); }
+    source.connect(tap);
+    phase = 'idle';
+    await listDevices();
+    $('#enable').hidden = true;
+    ['#device','#noise','#meterRow','#meterHint'].forEach(s => $(s).hidden = false);
+    render(); resizeMeter();
+  } catch (e){ micError(e); }
+}
+
+async function listDevices(){
+  const sel = $('#device'), active = stream.getAudioTracks()[0].getSettings().deviceId;
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  sel.innerHTML = '';
+  devs.forEach(d => {
+    const o = document.createElement('option');
+    o.value = d.deviceId; o.textContent = d.label || 'Mic';
+    if (d.deviceId === active) o.selected = true;
+    sel.append(o);
+  });
+}
+
+function onBlock(block){
+  if (phase === 'lead' || phase === 'rec' || phase === 'tail') chunks.push(block);
+  for (let i = 0; i < block.length; i++){
+    const a = Math.abs(block[i]);
+    if (a > blockPeak) blockPeak = a;
+    blockSum += a * a;
+  }
+  blockN += block.length;
+  if (blockN >= BLOCK){
+    const pk = 20 * Math.log10(blockPeak + 1e-6), rms = 10 * Math.log10(blockSum / blockN + 1e-12);
+    levels.push(pk); if (levels.length > 160) levels.shift();
+    holdPeak = Math.max(holdPeak - 0.8, pk);
+    if (noiseVals) noiseVals.push(rms);
+    if (phase === 'rec') recLevels.push(rms);
+    blockPeak = 0; blockSum = 0; blockN = 0;
+  }
+}
+
+function resizeMeter(){
+  const c = $('#meter'), r = c.getBoundingClientRect();
+  c.width = Math.max(1, r.width * devicePixelRatio); c.height = Math.max(1, r.height * devicePixelRatio);
+}
+
+function drawMeter(){
+  const c = $('#meter');
+  if (!$('#meterRow').hidden){
+    const g = c.getContext('2d'), W = c.width, H = c.height, st = getComputedStyle(document.documentElement);
+    g.clearRect(0,0,W,H);
+    const bar = st.getPropertyValue('--bar'), rec = st.getPropertyValue('--rec');
+    const n = 160, step = W / n, bw = Math.max(1, step * 0.62), start = n - levels.length;
+    const live = phase === 'rec' || phase === 'lead' || phase === 'tail';
+    levels.forEach((v, i) => {
+      const h = Math.max(1.5 * devicePixelRatio, H * Math.max(0, (v + 60) / 60));
+      g.fillStyle = (v > -0.5 || live) ? rec : bar;
+      g.fillRect((start + i) * step, (H - h) / 2, bw, h);
+    });
+    $('#peak').textContent = holdPeak < -70 ? U.peakNone : fmt(U.peak, db(holdPeak));
+  }
+  requestAnimationFrame(drawMeter);
+}
+
+function setCue(text, cls, dot){
+  const c = $('#cue');
+  c.className = 'cue ' + (cls || '');
+  c.innerHTML = '';
+  if (dot){ const d = document.createElement('span'); d.className = 'dot'; c.append(d); }
+  c.append(document.createTextNode(text));
+}
+
+function roomFloorFor(place){
+  let best = null;
+  S.items.filter(it => it.type === 'room' && it.place === place).forEach(it => it.slots.forEach(s => {
+    const t = S.takes[s.id];
+    if (t && t.floor_median_db != null && (!best || t.stamp > best.stamp)) best = t;
+  }));
+  return best ? best.floor_median_db : null;
+}
+
+function pct(arr, q){
+  if (!arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.floor(q * a.length))];
+}
+
+function startRec(){
+  const s = BY[cur];
+  if (phase !== 'idle' || !s || s.item.type === 'import') return;
+  player.pause();
+  chunks = []; recLevels = []; phase = 'lead'; startAt = performance.now();
+  setCue(s.item.type === 'room' ? U.roomLead : U.lead, 'lead', true);
+  render();
+  leadTimer = setTimeout(() => { phase = 'rec'; render(); tick(); tickTimer = setInterval(tick, 200); }, LEAD_MS);
+}
+
+function tick(){
+  const s = BY[cur], t = (performance.now() - startAt) / 1000, it = s.item;
+  if (it.type === 'room'){
+    const need = (it.auto_stop || it.min_sec + 0.5);
+    setCue(fmt(U.goRoom, Math.max(0, t - LEAD_MS / 1000).toFixed(1), need), 'go', true);
+    if (t - LEAD_MS / 1000 >= need) stopRec();
+    return;
+  }
+  let msg = fmt(it.type === 'free' ? U.goFree : U.go, t.toFixed(1));
+  const floor = (it.place && roomFloorFor(it.place) != null) ? roomFloorFor(it.place) : quickFloor;
+  const sp = pct(recLevels, 0.9);
+  if (floor != null && sp != null && recLevels.length > 20) msg += ' · ' + fmt(U.snrLive, db(sp - floor));
+  setCue(msg, 'go', true);
+}
+
+function stopRec(){
+  if (phase !== 'rec' && phase !== 'lead') return;
+  clearTimeout(leadTimer); clearInterval(tickTimer);
+  if (phase === 'lead'){ phase = 'idle'; chunks = []; setCue(''); render(); return; }
+  phase = 'tail';
+  setCue(U.saving, 'lead');
+  render();
+  setTimeout(save, TAIL_MS);
+}
+
+async function put(url, body, type){
+  const r = await fetch(url, {method:'PUT', headers:{'X-Recorder':'1','Content-Type':type}, body});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+async function save(){
+  phase = 'saving';
+  const len = chunks.reduce((a, b) => a + b.length, 0), all = new Float32Array(len);
+  let o = 0; for (const b of chunks){ all.set(b, o); o += b.length; }
+  chunks = [];
+  const id = cur;
+  try {
+    S.takes[id] = await put('/api/take/' + id, encodeWav(all, ctx.sampleRate), 'audio/wav');
+    unskipLocal(BY[id].item);
+    afterSave();
+  } catch (e){ setCue(fmt(U.saveFail, e.message), 'go'); }
+  phase = ctx ? 'idle' : 'off';
+  render(); pollAsr();
+}
+
+function afterSave(){
+  const complete = SLOTS.every(s => s.item.optional || S.takes[s.id]);
+  const en = U === L.en;
+  setCue(complete ? (en ? 'Required takes saved. Confirm below.' : '必录内容已保存，点下方「确认录完」。') :
+    (en ? 'Saved. Listen back, then click Next.' : '已保存。可以听一遍，满意就点「下一条」。'));
+  if (complete) requestAnimationFrame(() => $('#doneBanner').scrollIntoView({block:'center',behavior:'smooth'}));
+}
+function unskipLocal(it){ S.skipped = S.skipped.filter(k => k !== it.key); }
+
+async function importFile(file){
+  if (!file || !canIdle()) return;
+  const id = cur, prev = phase, ext = (file.name.split('.').pop() || 'bin').replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
+  phase = 'importing'; setCue(U.importing, 'lead'); render();
+  try {
+    S.takes[id] = await put('/api/import/' + id + '?ext=' + encodeURIComponent(ext), file, file.type || 'application/octet-stream');
+    unskipLocal(BY[id].item);
+    afterSave();
+  } catch (e){ setCue(fmt(U.importFail, e.message), 'go'); }
+  phase = prev === 'off' ? 'off' : 'idle';
+  render(); pollAsr();
+}
+
+async function toggleSkip(){
+  const it = BY[cur].item;
+  if (!canIdle()) return;
+  try {
+    const j = await put('/api/skip/' + it.key, JSON.stringify({skip: !isSkipped(it)}), 'application/json');
+    S.skipped = j.skipped;
+    if (isSkipped(it)) nextTake(); else render();
+  } catch (e){ setCue(e.message, 'go'); }
+}
+
+let polling = false;
+async function pollAsr(){
+  if (polling) return;
+  polling = true;
+  try {
+    while (Object.values(S.takes).some(t => t.asr && t.asr.status === 'pending')){
+      await new Promise(r => setTimeout(r, 900));
+      const fresh = await (await fetch('/api/state')).json();
+      S.takes = fresh.takes; S.asr = fresh.asr;
+      render();
+    }
+  } catch {}
+  polling = false;
+}
+
+async function testNoise(){
+  if (phase !== 'idle') return;
+  phase = 'noise'; noiseVals = [];
+  const box = $('#noiseResult');
+  box.hidden = false; box.className = 'chip'; box.textContent = U.quietPls;
+  render();
+  await new Promise(r => setTimeout(r, 3000));
+  const med = pct(noiseVals, 0.5);
+  noiseVals = null; phase = 'idle'; quickFloor = med;
+  const th = S.thresholds, v = med < th.floor_quiet ? 'quiet' : med < th.floor_ok ? 'ok' : 'noisy';
+  box.className = 'chip ' + (v === 'noisy' ? 'warn' : 'ok');
+  box.textContent = db(med) + ' dBFS · ' + U.verdict[v];
+  render();
+}
+
+function nextTake(){
+  if (!SLOTS.length) return;
+  const i = SLOTS.findIndex(s => s.id === cur);
+  const after = SLOTS.slice(i + 1).concat(SLOTS.slice(0, i));
+  const pending = s => !S.takes[s.id] && !isSkipped(s.item);
+  const nxt = after.find(pending) || (SLOTS.some(pending) ? SLOTS[(i + 1) % SLOTS.length] : null);
+  if (!nxt) {
+    $('#doneBanner').scrollIntoView({block:'center',behavior:'smooth'}); return;
+  }
+  cur = nxt.id; setCue(''); render();
+}
+
+function selectTake(id){
+  if (!canIdle()) return;
+  player.pause(); cur = id; setCue(''); render();
+}
+
+function playTake(){
+  if (!S.takes[cur] || !canIdle()) return;
+  player.src = '/api/audio/' + cur + '?t=' + S.takes[cur].stamp;
+  player.currentTime = 0; player.play();
+}
+
+function chip(box, text, cls){ const s = document.createElement('span'); s.className = 'chip ' + (cls || ''); s.textContent = text; box.append(s); }
+
+function slotLabel(s){
+  const it = s.item;
+  if (it.type === 'free') return fmt(U.partN, s.n);
+  if (it.type === 'read' && s.text && it.slots.length > 1 && it.slots.some(x => x.text !== s.text)) return fmt(U.lineN, s.n);
+  if (it.slots.length > 1) return fmt(U.takeN, s.n);
+  return '';
+}
+
+function isBad(t){
+  return t && (((t.warnings || []).length) || (t.asr && t.asr.status === 'done' && (t.asr.diffs || []).length));
+}
+
+function render(){
+  const s = BY[cur];
+  if (!s) return;
+  const it = s.item, take = S.takes[cur], th = S.thresholds;
+  const skippedNow = isSkipped(it);
+
+  const label = slotLabel(s);
+  $('#tagName').textContent = it.title || U.type[it.type];
+  $('#stageNo').textContent = String(S.items.indexOf(it) + 1).padStart(2,'0');
+  $('#tagHint').textContent = it.hint || '';
+  const badges = $('#tagBadges'); badges.innerHTML = '';
+  const badge = t => { const b = document.createElement('span'); b.className = 'badge'; b.textContent = t; badges.append(b, ' '); };
+  badge(U.type[it.type]);
+  if (label) badge(label);
+  if (it.optional) badge(U.optional);
+  if (it.feeds) badge(fmt(U.feeds, it.feeds));
+
+  const pb = $('#placeBox');
+  const showPlace = it.type === 'room' || it.type === 'env' || it.type === 'import' || it.label;
+  pb.hidden = !(showPlace && (it.label || it.place_label));
+  pb.innerHTML = '';
+  if (!pb.hidden){
+    pb.append(document.createTextNode(it.label || fmt(U.place, it.place_label)));
+    const extra = [];
+    if (it.place_note) extra.push(it.place_note);
+    if (it.type === 'env'){
+      const grp = S.items.filter(x => x.type === 'env' && x.group === it.group);
+      if (grp.length > 1) extra.push(fmt(U.group, grp.length, grp.indexOf(it) + 1));
+    }
+    if (extra.length){ const sm = document.createElement('small'); sm.textContent = extra.join(' '); pb.append(sm); }
+  }
+  $('#note').hidden = !it.note; $('#note').textContent = it.note || '';
+
+  const ex = $('#explain');
+  if (it.type === 'room'){ ex.hidden = false; ex.innerHTML = fmt(U.roomExplain, it.min_sec, th.floor_quiet, th.floor_ok, th.snr_min); }
+  else if (it.type === 'import'){ ex.hidden = false; ex.textContent = U.importExplain; }
+  else ex.hidden = true;
+
+  const sc = $('#script');
+  sc.className = 'script copy' + (it.type === 'free' ? ' prompt' : (s.text && s.text.length < 40) ? ' lines' : '');
+  sc.textContent = it.type === 'free' ? s.prompt : (s.text || '');
+  sc.hidden = !sc.textContent;
+
+  const rc = $('#roomChip'), floor = it.place ? roomFloorFor(it.place) : null;
+  rc.hidden = it.type === 'room' || !it.place;
+  rc.className = 'chip' + (floor == null ? '' : floor < th.floor_ok ? ' ok' : ' warn');
+  rc.textContent = floor == null ? U.noRoom : fmt(U.roomFloor, db(floor));
+
+  const an = $('#asrNote');
+  const asrSt = (S.asr || {}).status;
+  an.hidden = !(asrSt === 'off' || asrSt === 'loading');
+  an.textContent = asrSt === 'off' ? U.asrOff : U.asrLoading;
+
+  const rec = $('#rec'), active = phase === 'lead' || phase === 'rec';
+  rec.hidden = it.type === 'import' || phase === 'off';
+  $('#enable').hidden = phase !== 'off' || it.type === 'import';
+  $('#deviceEnable').hidden = phase !== 'off';
+  $('#micStatus').textContent = stream?.active ? U.micOn : U.micOff;
+  $('#micStatus').className = stream?.active ? 'chip ok' : 'chip';
+  rec.classList.toggle('on', active);
+  rec.disabled = !(phase === 'idle' || active);
+  rec.firstChild.textContent = active ? U.stop : take ? U.redo : U.rec;
+  rec.lastChild.textContent = U.space;
+  $('#play').disabled = !take || !canIdle();
+  $('#play').firstChild.textContent = U.play;
+  $('#next').disabled = !canIdle();
+  $('#next').firstChild.textContent = U.next;
+  $('#importBtn').textContent = U.importBtn;
+  $('#importBtn').disabled = !canIdle();
+  $('#importBtn').className = it.type === 'import' ? 'primary' : '';
+  const sk = $('#skipBtn');
+  sk.hidden = !(it.optional || it.type === 'import');
+  sk.textContent = skippedNow ? U.unskip : U.skip;
+  sk.disabled = !canIdle();
+  $('#noise').disabled = phase !== 'idle';
+  $('#device').disabled = phase !== 'idle';
+
+  const result = $('#result'), chips = $('#chips'), diff = $('#diff'), rr = $('#roomRes');
+  result.hidden = !take;
+  chips.innerHTML = ''; diff.innerHTML = ''; rr.innerHTML = ''; rr.hidden = true;
+  if (take){
+    chip(chips, fmt(take.source === 'import' ? U.imported : U.saved, take.duration.toFixed(1)), 'ok');
+    if (take.kind === 'room'){
+      rr.hidden = false;
+      const cell = (lab, v) => { const d = document.createElement('div'); d.innerHTML = '<div class="lab"></div><div class="big"></div>'; d.firstChild.textContent = lab; d.lastChild.textContent = db(v) + ' dBFS'; rr.append(d); };
+      cell(U.rmMed, take.floor_median_db); cell(U.rmP10, take.floor_p10_db);
+      chip(chips, U.verdict[take.verdict], take.verdict === 'noisy' ? 'warn' : 'ok');
+    } else {
+      const noiseExpected = (take.notes || []).includes('noise');
+      const cls = v => v >= th.snr_min ? 'ok' : noiseExpected ? '' : 'warn';
+      chip(chips, fmt(U.snr, db(take.snr_db)), cls(take.snr_db));
+      if (take.snr_room_db != null) chip(chips, fmt(U.snrRoom, db(take.snr_room_db)), cls(take.snr_room_db));
+      if (take.tail_drop_db != null) chip(chips, fmt(U.tail, take.tail_drop_db.toFixed(0)));
+      if (take.rate) chip(chips, fmt(U.rate, take.rate.toFixed(1)));
+    }
+    (take.warnings || []).forEach(w => chip(chips, U.w[w] || w, 'warn'));
+    (take.notes || []).forEach(w => chip(chips, U.n[w] || w));
+    if (!(take.warnings || []).length && !(take.notes || []).length && take.kind !== 'room') chip(chips, U.levelOk, 'ok');
+    const a = take.asr || {}, hasText = !!s.text;
+    if (a.status === 'pending') chip(chips, hasText ? U.asrPend : U.asrPendFree);
+    else if (a.status === 'done' && !hasText){ chip(chips, U.asrDone, 'ok'); diff.append(a.text || ''); }
+    else if (a.status === 'done' && !(a.diffs || []).length) chip(chips, U.asrMatch, 'ok');
+    else if (a.status === 'done'){
+      chip(chips, fmt(U.asrDiff, a.diffs.length), 'warn');
+      diff.append(U.asrMaybe);
+      a.diffs.slice(0, 8).forEach(d => {
+        const line = document.createElement('div'), m1 = document.createElement('mark'), m2 = document.createElement('mark');
+        m1.textContent = d.want || U.none; m2.textContent = d.heard || U.none;
+        const parts = U.asrLine.split(/\{[01]\}/);
+        line.append(parts[0], m1, parts[1], m2, parts[2] || '');
+        diff.append(line);
+      });
+    } else if (a.status === 'error') chip(chips, U.asrErr);
+  }
+
+  const grid = $('#grid');
+  grid.replaceChildren();
+  S.items.forEach(item => {
+    const selected = item.key === it.key;
+    const row = document.createElement('div');
+    row.className = 'row' + (selected ? ' selected' : '') + (isSkipped(item) ? ' skip' : '');
+    const group = document.createElement('button');
+    group.className = 'group-link';
+    group.disabled = !canIdle();
+    group.setAttribute('aria-expanded', String(selected));
+    const name = document.createElement('span');
+    name.className = 'label';
+    name.textContent = item.title || U.type[item.type];
+    const count = document.createElement('span');
+    count.className = 'count';
+    count.textContent = item.slots.filter(sl => S.takes[sl.id]).length + ' / ' + item.slots.length;
+    group.append(name, count);
+    if (item.optional) {
+      const opt = document.createElement('span');
+      opt.className = 'badge'; opt.textContent = U.optional; name.append(' ', opt);
+    }
+    group.onclick = event => {
+      if (!selected) {
+        const target = item.slots.find(sl => !S.takes[sl.id]) || item.slots[0];
+        selectTake(target.id);
+      }
+      if (event.detail === 0) $('#grid .cell.cur')?.focus({preventScroll:true});
+      else if (matchMedia('(max-width:740px)').matches) $('#current').scrollIntoView();
+    };
+    row.append(group);
+    if (selected) {
+      const cells = document.createElement('div');
+      cells.className = 'cells';
+      for (const sl of item.slots) {
+        const t = S.takes[sl.id], bad = isBad(t);
+        const b = document.createElement('button');
+        b.className = 'cell' + (sl.id === cur ? ' cur' : '') + (bad ? ' warned' : t ? ' done' : '') + (isSkipped(item) && !t ? ' skipped' : '');
+        b.textContent = (slotLabel(BY[sl.id]) || sl.id) + (bad ? ' ' + U.mark.bad : t ? ' ' + U.mark.ok : '');
+        b.disabled = !canIdle(); b.setAttribute('aria-pressed', String(sl.id === cur));
+        b.setAttribute('aria-label', name.textContent + ' ' + b.textContent);
+        b.onclick = event => {
+          selectTake(sl.id);
+          if (event.detail === 0) $('#grid .cell.cur')?.focus({preventScroll:true});
+        };
+        cells.append(b);
+      }
+      row.append(cells);
+    }
+    grid.append(row);
+  });
+
+  const req = SLOTS.filter(x => !x.item.optional), have = req.filter(x => S.takes[x.id]).length;
+  $('#progress').textContent = fmt(U.progress, have, req.length);
+  const inGroup = it.slots.filter(sl => S.takes[sl.id]).length;
+  $('#totalCount').textContent = have + ' / ' + req.length;
+  $('#groupCount').textContent = inGroup + ' / ' + it.slots.length;
+  $('#totalBar').max = Math.max(1, req.length); $('#totalBar').value = have;
+  $('#groupBar').max = it.slots.length; $('#groupBar').value = inGroup;
+  $('#floorValue').textContent = floor == null ? '—' : floor.toFixed(1).replace('-', '−');
+  $('#takeDuration').textContent = take ? take.duration.toFixed(1) : '—';
+  const banner = $('#doneBanner'), wasHidden = banner.hidden;
+  banner.hidden = have < req.length || !canIdle();
+  $('#doneNote').hidden = banner.hidden || !S.done;
+  $('#doneNote').textContent = S.done || '';
+  if (wasHidden && !banner.hidden) banner.dispatchEvent(new Event('kaikou-visible'));
+}
+
+$('#enable').onclick = $('#deviceEnable').onclick = () => startMic();
+$('#device').onchange = e => { startMic(e.target.value); e.target.blur(); };
+$('#noise').onclick = e => { e.target.blur(); testNoise(); };
+$('#rec').onclick = e => { e.currentTarget.blur(); (phase === 'lead' || phase === 'rec') ? stopRec() : startRec(); };
+$('#play').onclick = e => { e.currentTarget.blur(); playTake(); };
+$('#next').onclick = e => { e.currentTarget.blur(); if (canIdle()) nextTake(); };
+$('#importBtn').onclick = e => { e.currentTarget.blur(); $('#file').value = ''; $('#file').click(); };
+$('#file').onchange = e => importFile(e.target.files[0]);
+$('#skipBtn').onclick = e => { e.currentTarget.blur(); toggleSkip(); };
+addEventListener('resize', () => { if (!$('#meterRow').hidden) resizeMeter(); });
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space' && e.target.closest('button, summary, a')) return;
+  if (e.code === 'Space'){
+    e.preventDefault();
+    if (e.repeat) return;
+    (phase === 'lead' || phase === 'rec') ? stopRec() : startRec();
+  } else if (e.code === 'KeyP') playTake();
+  else if (e.code === 'KeyN'){ if (canIdle()) nextTake(); }
+});
+
+document.querySelector('.hero-nav').addEventListener('click', e => {
+  const link = e.target.closest('a');
+  if (!link) return;
+  document.querySelectorAll('.hero-nav a').forEach(a => a.removeAttribute('aria-current'));
+  link.setAttribute('aria-current','location');
+  if (link.hash === '#guide') $('#guide').open = true;
+});
+refresh().then(() => {
+  U = L[S.ui] || L.zh;
+  document.documentElement.lang = S.ui === 'en' ? 'en' : 'zh-CN';
+  document.title = S.title || U.title;
+  $('#title').textContent = S.title || U.title;
+  document.querySelectorAll('[data-ui]').forEach(node => { node.textContent = U[node.dataset.ui]; });
+  for (const bar of ['totalBar','groupBar']) {
+    $('#'+bar).setAttribute('aria-label', bar === 'totalBar' ? U.required : U.groupCount);
+  }
+  $('#device').setAttribute('aria-label', U.inputs);
+  $('#localNote').textContent = U.local;
+  $('#outPath').textContent = fmt(U.savedTo, S.out);
+  if (S.intro){ $('#intro').hidden = false; $('#intro').textContent = S.intro; }
+  $('#enable').textContent = U.enable; $('#noise').textContent = U.noise; $('#meterHint').textContent = U.meterHint;
+  const first = SLOTS.find(x => !S.takes[x.id] && !isSkipped(x.item)) || SLOTS[0];
+  cur = first ? first.id : null;
+  render(); pollAsr();
+  const waitAsr = setInterval(async () => {   // Whisper 加载完以后，把"正在加载"的提示收掉
+    if ((S.asr || {}).status !== 'loading'){ clearInterval(waitAsr); return; }
+    try { S.asr = (await (await fetch('/api/state')).json()).asr; render(); } catch {}
+  }, 3000);
+});
+requestAnimationFrame(drawMeter);
+</script>
+<script src="/_kaikou/ui.js"></script>
+</body>
+</html>

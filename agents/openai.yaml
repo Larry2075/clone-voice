@@ -1,0 +1,3 @@
+interface:
+  display_name: "制作克隆音"
+  short_description: "用自己的录音克隆声音，在浏览器里盲听选音色、确认改稿并导出配音"
